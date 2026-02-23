@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Doğrulama – Palet & Lokasyon</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#101a33;
+      --text:#e8eeff;
+      --muted:#a7b2d6;
+      --border:rgba(255,255,255,.10);
+      --shadow: 0 18px 40px rgba(0,0,0,.45);
+      --radius:18px;
+
+      --ok:#16a34a;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --info:#0ea5e9;
+
+      --btn:#2b6cff;
+      --btnText:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 700px at 10% 5%, rgba(43,108,255,.22), transparent 60%),
+                  radial-gradient(900px 600px at 85% 15%, rgba(14,165,233,.18), transparent 55%),
+                  radial-gradient(800px 600px at 50% 100%, rgba(22,163,74,.12), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    }
+    .wrap{width:min(980px, 100%)}
+    .top{
+      display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .title h1{font-size:18px; margin:0; letter-spacing:.2px}
+    .title p{margin:0; color:var(--muted); font-size:12px}
+    .grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap:12px;
+    }
+    @media (max-width: 860px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow:hidden;
+    }
+    .card-h{
+      padding:14px 14px 10px 14px;
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .card-h b{font-size:14px}
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      user-select:none;
+    }
+    .chip .dot{
+      width:8px;height:8px;border-radius:50%;
+      background:var(--info);
+      box-shadow:0 0 0 4px rgba(14,165,233,.12);
+    }
+    .card-b{padding:14px}
+    .row{
+      display:grid;
+      grid-template-columns: 140px 1fr;
+      gap:10px;
+      padding:8px 0;
+      border-bottom:1px dashed rgba(255,255,255,.10);
+    }
+    .row:last-child{border-bottom:none}
+    .k{color:var(--muted); font-size:12px}
+    .v{font-size:13px; line-height:1.35}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+    .btns{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin-top:12px;
+    }
+    button{
+      appearance:none; border:none; cursor:pointer;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text);
+      padding:12px 12px;
+      border-radius:14px;
+      font-weight:600;
+      font-size:13px;
+    }
+    button.primary{
+      background: linear-gradient(180deg, rgba(43,108,255,.95), rgba(43,108,255,.75));
+      border:1px solid rgba(43,108,255,.85);
+      color:var(--btnText);
+    }
+    button:active{transform: translateY(1px)}
+    button[disabled]{opacity:.55; cursor:not-allowed}
+    .hint{margin-top:10px; color:var(--muted); font-size:12px}
+
+    /* Scanner overlay */
+    .scanner{
+      position:fixed; inset:0;
+      background: rgba(0,0,0,.72);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:50;
+    }
+    .scanner.show{display:flex}
+    .scanbox{
+      width:min(920px, 100%);
+      background: rgba(16,26,51,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      overflow:hidden;
+      box-shadow: 0 30px 70px rgba(0,0,0,.55);
+    }
+    .scan-h{
+      padding:12px 14px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+      border-bottom:1px solid rgba(255,255,255,.12);
+    }
+    .scan-h b{font-size:13px}
+    .scan-h .right{display:flex; gap:10px; flex-wrap:wrap}
+    #video{
+      width:100%;
+      height:min(58vh, 520px);
+      background:#000;
+      object-fit:cover;
+      display:block;
+    }
+    .scan-f{
+      padding:12px 14px;
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    }
+    .tag{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color:var(--muted);
+    }
+
+    /* Big status screen */
+    .statusScreen{
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.14);
+      overflow:hidden;
+    }
+    .statusTop{
+      padding:16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .big{
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:.3px;
+    }
+    .sub{
+      color:rgba(255,255,255,.85);
+      font-size:12px;
+      line-height:1.35;
+      margin-top:4px;
+    }
+    .statusBody{
+      padding:14px;
+      background: rgba(0,0,0,.20);
+      border-top:1px solid rgba(255,255,255,.12);
+    }
+    .okbg{ background: linear-gradient(180deg, rgba(22,163,74,.95), rgba(22,163,74,.65)); }
+    .badbg{ background: linear-gradient(180deg, rgba(239,68,68,.95), rgba(239,68,68,.62)); }
+    .warnbg{ background: linear-gradient(180deg, rgba(245,158,11,.95), rgba(245,158,11,.62)); }
+    .infobg{ background: linear-gradient(180deg, rgba(14,165,233,.95), rgba(14,165,233,.62)); }
+
+    .smallNote{ color:rgba(255,255,255,.9); font-size:12px; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.16);
+      border:1px solid rgba(255,255,255,.20);
+      font-size:12px;
+      font-weight:700;
+    }
+    .pill .sDot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.95)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">
+        <h1>Palet & Lokasyon QR Doğrulama</h1>
+        <p>Akış: <span class="mono">ÜRÜN QR</span> → <span class="mono">LOKASYON QR</span> (doğruysa yeşil, yanlışsa kırmızı)</p>
+      </div>
+      <div class="chip" id="modeChip"><span class="dot" id="modeDot"></span><span id="modeText">Hazır</span></div>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: Product card -->
+      <div class="card">
+        <div class="card-h">
+          <b>1) Ürün / Palet Bilgisi</b>
+          <span class="chip"><span class="dot" style="background:var(--info)"></span><span class="mono" id="palletCode">—</span></span>
+        </div>
+        <div class="card-b" id="productBody">
+          <div class="row"><div class="k">Ürün</div><div class="v" id="prodName">—</div></div>
+          <div class="row"><div class="k">SKU</div><div class="v mono" id="sku">—</div></div>
+          <div class="row"><div class="k">Lot</div><div class="v mono" id="lot">—</div></div>
+          <div class="row"><div class="k">Üretim Tarihi</div><div class="v" id="mfg">—</div></div>
+          <div class="row"><div class="k">SKT / TETT</div><div class="v" id="exp">—</div></div>
+          <div class="row"><div class="k">Miktar</div><div class="v" id="qty">—</div></div>
+          <div class="row"><div class="k">Hedef Akışı</div><div class="v mono" id="flow">—</div></div>
+          <div class="row"><div class="k">Durum</div><div class="v" id="statusTxt">—</div></div>
+
+          <div class="btns">
+            <button class="primary" id="btnScanProduct">Ürün QR Oku</button>
+            <button id="btnReset">Sıfırla</button>
+          </div>
+          <div class="hint">İpucu: Ürün QR içinde JSON yoksa, aşağıdaki “Anahtar:Değer” formatını da parse etmeye çalışır.</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Location & status -->
+      <div class="card">
+        <div class="card-h">
+          <b>2) Lokasyon Onayı</b>
+          <span class="chip"><span class="dot" style="background:var(--warn)"></span><span class="mono" id="locExpected">Beklenen: —</span></span>
+        </div>
+        <div class="card-b">
+          <div class="statusScreen" id="statusScreen">
+            <div class="statusTop infobg" id="statusTop">
+              <div>
+                <div class="big" id="bigText">Ürün QR bekleniyor</div>
+                <div class="sub" id="subText">Önce ürün/palet QR okut.</div>
+              </div>
+              <div class="pill"><span class="sDot"></span><span id="pillText">Hazır</span></div>
+            </div>
+            <div class="statusBody">
+              <div class="row"><div class="k">Okunan Lokasyon</div><div class="v mono" id="locRead">—</div></div>
+              <div class="row"><div class="k">Mevcut Depo</div><div class="v mono" id="currentStage">—</div></div>
+              <div class="row"><div class="k">Not</div><div class="v smallNote" id="noteText">Ürün QR okunduktan sonra “Lokasyon QR Oku” aktif olur.</div></div>
+            </div>
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="btnScanLoc" disabled>Lokasyon QR Oku</button>
+            <button id="btnAdvance" disabled>Akışta İlerle (Demo)</button>
+          </div>
+          <div class="hint">“Akışta İlerle” test içindir: SHD-3 → SHD-2 → SHD-1 aşamasını simüle eder.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scanner Modal -->
+  <div class="scanner" id="scanner">
+    <div class="scanbox">
+      <div class="scan-h">
+        <b id="scanTitle">QR Oku</b>
+        <div class="right">
+          <span class="tag" id="scanTag">Kamera açılıyor…</span>
+          <button id="btnCloseScan">Kapat</button>
+        </div>
+      </div>
+      <video id="video" playsinline></video>
+      <div class="scan-f">
+        <span class="tag">İpucu: QR kadraja girince otomatik okur (yaklaştır, sabit tut).</span>
+        <button id="btnTorch" style="display:none">Flaş Aç/Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR library (jsQR) -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+  <script>
+    // -----------------------------
+    // State
+    // -----------------------------
+    const state = {
+      product: null,
+      expectedLocations: [],
+      expectedLocation: null,
+      flow: ["SHD-3","SHD-2","SHD-1"],
+      stageIndex: 0,
+      scanMode: null,
+      lastLocRead: null
+    };
+
+    // -----------------------------
+    // Helpers
+    // -----------------------------
+    const $ = (id)=>document.getElementById(id);
+
+    function setMode(text, color){
+      $("modeText").textContent = text;
+      $("modeDot").style.background = color;
+      $("modeDot").style.boxShadow = `0 0 0 4px ${color}22`;
+    }
+
+    function setStatus(kind, big, sub, pill){
+      const top = $("statusTop");
+      top.classList.remove("okbg","badbg","warnbg","infobg");
+      top.classList.add(kind==="ok" ? "okbg" : kind==="bad" ? "badbg" : kind==="warn" ? "warnbg" : "infobg");
+
+      $("bigText").textContent = big;
+      $("subText").textContent = sub;
+      $("pillText").textContent = pill;
+    }
+
+    function normalizeLoc(raw){
+      if(!raw) return null;
+      return String(raw).trim().toUpperCase();
+    }
+
+    function parseFlow(flowStr){
+      if(!flowStr) return null;
+      const cleaned = flowStr.replaceAll("→","->");
+      const parts = cleaned.split("->").map(s=>s.trim()).filter(Boolean);
+      return parts.length ? parts : null;
+    }
+
+    function tryParsePayload(text){
+      const t = String(text || "").trim();
+
+      // 1) JSON
+      try{
+        const obj = JSON.parse(t);
+        return { type:"json", obj };
+      }catch(e){}
+
+      // 2) Key: Value lines
+      const lines = t.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      if(lines.length >= 3 && lines.some(l=>l.includes(":"))){
+        const obj = {};
+        obj.pallet_code = lines[0];
+        obj.product_name = lines[1];
+        for(const line of lines.slice(2)){
+          const idx = line.indexOf(":");
+          if(idx>0){
+            const k = line.slice(0,idx).trim().toLowerCase();
+            const v = line.slice(idx+1).trim();
+            obj[k] = v;
+          }
+        }
+        return { type:"kv", obj };
+      }
+
+      // 3) plain text
+      return { type:"text", obj: { raw: t } };
+    }
+
+    function mapProduct(obj){
+      const p = {};
+      p.palletCode = obj.pallet_code || obj["kodu"] || obj["id"] || obj["ID"] || obj["code"] || obj["palletCode"] || obj["pallet_code"] || "—";
+      p.productName = obj.product_name || obj["ürün"] || obj["urun"] || obj["product"] || obj["name"] || "—";
+      p.sku = obj.sku || obj["SKU"] || obj["sku_code"] || obj["sku code"] || "—";
+      p.updatedAt = obj["son güncelleme"] || obj["last_update"] || obj["updated_at"] || obj["updatedAt"] || "";
+      p.lot = obj["parti (lot)"] || obj["parti"] || obj["lot"] || obj["LOT"] || "—";
+      p.mfg = obj["üretim tarihi"] || obj["uretim tarihi"] || obj["mfg"] || obj["production_date"] || "—";
+      p.exp = obj["skt / tett"] || obj["skt"] || obj["tett"] || obj["exp"] || obj["expiry"] || "—";
+      p.qty = obj["miktar"] || obj["qty"] || obj["quantity"] || "—";
+      p.flowStr = obj["hedef akışı"] || obj["hedef akisi"] || obj["flow"] || obj["hedef_akisi"] || "";
+      p.status = obj["durum"] || obj["status"] || "—";
+
+      const parsedFlow = parseFlow(p.flowStr);
+      p.flow = parsedFlow || state.flow;
+
+      p.expectedLocation = normalizeLoc(
+        obj.expected_location || obj.target_location || obj.lokasyon || obj.location || obj["hedef lokasyon"] || obj["hedef_lokasyon"] || null
+      );
+
+      return p;
+    }
+
+    function renderProduct(p){
+      $("palletCode").textContent = p.palletCode || "—";
+      $("prodName").textContent = p.productName || "—";
+      $("sku").textContent = p.sku || "—";
+      $("lot").textContent = p.lot || "—";
+      $("mfg").textContent = p.mfg || "—";
+      $("exp").textContent = p.exp || "—";
+      $("qty").textContent = p.qty || "—";
+      $("flow").textContent = (p.flow || []).join(" → ") || "—";
+      $("statusTxt").textContent = p.status || "—";
+    }
+
+    function refreshExpected(){
+      let expected = null;
+      if(state.product?.expectedLocation){
+        expected = state.product.expectedLocation;
+      }else{
+        expected = (state.product?.flow?.[state.stageIndex] || state.flow[state.stageIndex] || null);
+      }
+      state.expectedLocation = expected;
+      $("locExpected").textContent = "Beklenen: " + (expected || "—");
+    }
+
+    function enableLocationStep(){
+      $("btnScanLoc").disabled = false;
+      $("btnAdvance").disabled = false;
+      setMode("Lokasyon doğrulama", "var(--warn)");
+      setStatus("warn", "Lokasyon QR okut", "Beklenen lokasyona bırakıp lokasyon etiketini okut.", "Bekleniyor");
+      $("noteText").textContent = "Lokasyon QR okutulunca doğrulama yapılır. Doğruysa YEŞİL, yanlışsa KIRMIZI.";
+      refreshExpected();
+    }
+
+    function resetAll(){
+      state.product = null;
+      state.stageIndex = 0;
+      state.expectedLocation = null;
+      state.lastLocRead = null;
+
+      $("palletCode").textContent = "—";
+      $("prodName").textContent = "—";
+      $("sku").textContent = "—";
+      $("lot").textContent = "—";
+      $("mfg").textContent = "—";
+      $("exp").textContent = "—";
+      $("qty").textContent = "—";
+      $("flow").textContent = "—";
+      $("statusTxt").textContent = "—";
+      $("locExpected").textContent = "Beklenen: —";
+      $("locRead").textContent = "—";
+      $("currentStage").textContent = "—";
+
+      $("btnScanLoc").disabled = true;
+      $("btnAdvance").disabled = true;
+
+      setMode("Hazır", "var(--info)");
+      setStatus("info", "Ürün QR bekleniyor", "Önce ürün/palet QR okut.", "Hazır");
+      $("noteText").textContent = "Ürün QR okunduktan sonra “Lokasyon QR Oku” aktif olur.";
+    }
+
+    function isLocationMatch(expected, got){
+      if(!expected || !got) return false;
+      const E = normalizeLoc(expected);
+      const G = normalizeLoc(got);
+
+      const looksFull = E.includes("-") && E.length >= 6;
+      if(looksFull) return E === G;
+
+      return (G === E) || (G.startsWith(E + "-")) || (G.startsWith(E + "_"));
+    }
+
+    function handleLocationScanned(locText){
+      const got = normalizeLoc(locText);
+      state.lastLocRead = got;
+      $("locRead").textContent = got || "—";
+
+      const stage = state.product?.flow?.[state.stageIndex] || state.flow[state.stageIndex] || "—";
+      $("currentStage").textContent = stage;
+
+      refreshExpected();
+      const expected = state.expectedLocation;
+
+      const ok = isLocationMatch(expected, got);
+
+      if(ok){
+        setMode("Onaylandı", "var(--ok)");
+        setStatus("ok", "✅ DOĞRU LOKASYON", `Beklenen: ${expected} | Okunan: ${got}`, "ONAYLANDI");
+        $("noteText").textContent = "Kayıt alınabilir: Palet → Lokasyon eşleşti.";
+        try{ navigator.vibrate?.([80,40,80]); }catch(e){}
+      }else{
+        setMode("Hata", "var(--bad)");
+        setStatus("bad", "⛔ YANLIŞ LOKASYON", `Beklenen: ${expected} | Okunan: ${got}`, "RED");
+        $("noteText").textContent = "Yanlış adres! Paleti doğru lokasyona al ve tekrar okut.";
+        try{ navigator.vibrate?.([180,60,180,60,180]); }catch(e){}
+      }
+    }
+
+    // -----------------------------
+    // Product scanned
+    // -----------------------------
+    function handleProductScanned(rawText){
+      const parsed = tryParsePayload(rawText);
+      let obj = parsed.obj || {};
+      if(obj && obj.payload && typeof obj.payload === "object") obj = obj.payload;
+
+      const p = mapProduct(obj);
+
+      if(parsed.type === "text"){
+        p.palletCode = obj.raw || "—";
+        p.productName = p.productName || "—";
+      }
+
+      state.product = p;
+      state.stageIndex = 0;
+
+      renderProduct(p);
+      $("currentStage").textContent = (p.flow?.[0] || "—");
+      refreshExpected();
+
+      enableLocationStep();
+    }
+
+    // -----------------------------
+    // Flow demo
+    // -----------------------------
+    function advanceFlow(){
+      if(!state.product) return;
+      const f = state.product.flow || state.flow;
+      state.stageIndex = Math.min(state.stageIndex + 1, f.length - 1);
+      refreshExpected();
+      $("currentStage").textContent = f[state.stageIndex] || "—";
+      setMode("Lokasyon doğrulama", "var(--warn)");
+      setStatus("warn", "Lokasyon QR okut", `Şu an aşama: ${f[state.stageIndex]}`, "Bekleniyor");
+    }
+
+    // -----------------------------
+    // Scanner (jsQR) - Mobile friendly
+    // -----------------------------
+    const scannerEl = $("scanner");
+    const videoEl = $("video");
+    const scanTitleEl = $("scanTitle");
+    const scanTagEl = $("scanTag");
+    const btnTorch = $("btnTorch");
+
+    let stream = null;
+    let track = null;
+    let scanning = false;
+    let rafId = null;
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    function stopStream(){
+      if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+      scanning = false;
+
+      try{
+        if(track) track.stop();
+        if(stream){
+          stream.getTracks().forEach(t => { try{t.stop()}catch(e){} });
+        }
+      }catch(e){}
+      stream = null;
+      track = null;
+      videoEl.srcObject = null;
+    }
+
+    function closeScanner(){
+      scannerEl.classList.remove("show");
+      stopStream();
+    }
+
+    async function openScanner(mode){
+      state.scanMode = mode;
+      scanTitleEl.textContent = (mode === "product") ? "Ürün QR Oku" : "Lokasyon QR Oku";
+      scanTagEl.textContent = "Kamera başlatılıyor…";
+      scannerEl.classList.add("show");
+      setMode("Kamera açık", "var(--info)");
+
+      scanning = true;
+
+      try{
+        const constraints = {
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        };
+
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoEl.srcObject = stream;
+        videoEl.setAttribute("playsinline", "true"); // iOS
+        videoEl.muted = true;
+
+        await videoEl.play();
+
+        track = stream.getVideoTracks()[0];
+
+        // Torch
+        try{
+          const caps = track.getCapabilities?.() || {};
+          if(caps.torch){
+            btnTorch.style.display = "inline-block";
+            btnTorch.onclick = async ()=>{
+              const s = track.getSettings();
+              const torchOn = !!s.torch;
+              await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
+            };
+          }else{
+            btnTorch.style.display = "none";
+            btnTorch.onclick = null;
+          }
+        }catch(e){
+          btnTorch.style.display = "none";
+          btnTorch.onclick = null;
+        }
+
+        scanTagEl.textContent = "QR bekleniyor… (yaklaştır, sabit tut)";
+
+        const tick = () => {
+          if(!scanning) return;
+
+          const vw = videoEl.videoWidth;
+          const vh = videoEl.videoHeight;
+
+          if(vw && vh){
+            const roiScale = 0.65; // center area
+            const sw = Math.floor(vw * roiScale);
+            const sh = Math.floor(vh * roiScale);
+            const sx = Math.floor((vw - sw) / 2);
+            const sy = Math.floor((vh - sh) / 2);
+
+            canvas.width = sw;
+            canvas.height = sh;
+            ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, sw, sh);
+
+            const img = ctx.getImageData(0, 0, sw, sh);
+            const code = jsQR(img.data, sw, sh, { inversionAttempts: "attemptBoth" });
+
+            if(code && code.data){
+              const text = code.data;
+              scanning = false;
+              closeScanner();
+
+              if(state.scanMode === "product") handleProductScanned(text);
+              else handleLocationScanned(text);
+
+              return;
+            }
+          }
+
+          rafId = requestAnimationFrame(tick);
+        };
+
+        rafId = requestAnimationFrame(tick);
+
+      }catch(e){
+        scanTagEl.textContent = "Kamera açılamadı: " + (e?.name || "") + " " + (e?.message || e);
+        console.log(e);
+        setMode("Kamera hatası", "var(--bad)");
+        scanning = false;
+      }
+    }
+
+    // -----------------------------
+    // Wire UI
+    // -----------------------------
+    $("btnScanProduct").addEventListener("click", ()=>openScanner("product"));
+    $("btnScanLoc").addEventListener("click", ()=>openScanner("location"));
+    $("btnCloseScan").addEventListener("click", ()=>{ closeScanner(); setMode("Hazır", "var(--info)"); });
+    $("btnReset").addEventListener("click", ()=>{ closeScanner(); resetAll(); });
+    $("btnAdvance").addEventListener("click", advanceFlow);
+
+    // Init
+    resetAll();
+  </script>
+</body>
+</html>
